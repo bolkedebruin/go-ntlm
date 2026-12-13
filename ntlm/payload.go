@@ -96,10 +96,9 @@ func ReadPayloadStruct(startByte int, bytes []byte, PayloadType int) (*PayloadSt
 	p.Offset = binary.LittleEndian.Uint32(bytes[startByte+4 : startByte+8])
 
 	if p.Len > 0 {
-		endOffset := p.Offset + uint32(p.Len)
-		// [Psiphon]
-		// Don't panic on malformed remote input.
-		if len(bytes) < int(endOffset) {
+		// Add in 64 bits: Offset + Len can overflow 32 bits.
+		endOffset := uint64(p.Offset) + uint64(p.Len)
+		if endOffset > uint64(len(bytes)) {
 			return nil, errors.New("invalid payload")
 		}
 		p.Payload = bytes[p.Offset:endOffset]

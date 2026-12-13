@@ -80,7 +80,10 @@ func ParseNegotiateMessage(body []byte) (*NegotiateMessage, error) {
                 offset = offset + 8
         }
 
-        negotiate.Payload = body[offset:]
+        // The fixed part ends at offset; a shorter message has no payload.
+        if len(body) > offset {
+                negotiate.Payload = body[offset:]
+        }
 
         return negotiate, nil
 }

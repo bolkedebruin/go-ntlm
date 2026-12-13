@@ -94,7 +94,9 @@ func ReadNtlmV2Response(bytes []byte) (*NtlmV2Response, error) {
 
 	// [Psiphon]
 	// Don't panic on malformed remote input.
-	if len(bytes) < 45 {
+	// 16 bytes Response, 28 bytes of the client challenge before its
+	// AvPairs and 4 reserved bytes after them.
+	if len(bytes) < 48 {
 		return nil, errors.New("invalid NTLM v2 response")
 	}
 

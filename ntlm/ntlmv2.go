@@ -317,10 +317,17 @@ func (n *V2ServerSession) GenerateChallengeMessage() (cm *ChallengeMessage, err 
 }
 
 func (n *V2ServerSession) ProcessAuthenticateMessage(am *AuthenticateMessage) (err error) {
+	if am.NtlmV2Response == nil {
+		return errors.New("authenticate message has no NTLMv2 response")
+	}
 	n.authenticateMessage = am
 	n.NegotiateFlags = am.NegotiateFlags
 	n.clientChallenge = am.ClientChallenge()
-	n.encryptedRandomSessionKey = am.EncryptedRandomSessionKey.Payload
+	// Messages whose payload starts at offset 52 have no session key field.
+	n.encryptedRandomSessionKey = nil
+	if am.EncryptedRandomSessionKey != nil {
+		n.encryptedRandomSessionKey = am.EncryptedRandomSessionKey.Payload
+	}
 	// Ignore the values used in SetUserInfo and use these instead from the authenticate message
 	// They should always be correct (I hope)
 	n.user = am.UserName.String()
