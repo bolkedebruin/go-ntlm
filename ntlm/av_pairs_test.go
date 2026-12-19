@@ -17,3 +17,33 @@ func TestAvPairsTrailingZeros(t *testing.T) {
                 t.Error("AvPairs (un)marshalling is not consistent")
         }
 }
+
+// The NTLMv2 server rebuilds the client's pairs from the parsed list, so
+// a list with more than 11 pairs must survive a round trip.
+func TestAvPairsMoreThanEleven(t *testing.T) {
+	pairs := new(AvPairs)
+	for i := 0; i < 14; i++ {
+		pairs.AddAvPair(MsvAvTargetName, utf16FromString("name"))
+	}
+	pairs.AddAvPair(MsvAvEOL, nil)
+	data := pairs.Bytes()
+
+	read, err := ReadAvPairs(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(read.List) != 15 {
+		t.Errorf("read %d pairs, expected 15", len(read.List))
+	}
+	if !bytes.Equal(data, read.Bytes()) {
+		t.Error("AvPairs (un)marshalling is not consistent")
+	}
+}
+
+func TestAvPairsWithoutEOL(t *testing.T) {
+	pairs := new(AvPairs)
+	pairs.AddAvPair(MsvAvTargetName, utf16FromString("name"))
+	if _, err := ReadAvPairs(pairs.Bytes()); err == nil {
+		t.Error("expected an error for a list without MsvAvEOL")
+	}
+}

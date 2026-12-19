@@ -92,10 +92,14 @@ func (p *AvPairs) PrependAvPairString(avId AvPairType, value string) {
 
 func ReadAvPairs(data []byte) (*AvPairs, error) {
 	pairs := new(AvPairs)
+	if len(data) == 0 {
+		return pairs, nil
+	}
 
-	// Get the number of AvPairs and allocate enough AvPair structures to hold them
+	// Read up to MsvAvEOL. Each pair takes at least 4 bytes, so the loop
+	// ends: ReadAvPair fails once the data is used up without an EOL.
 	offset := 0
-	for i := 0; len(data) > 0 && i < 11; i++ {
+	for {
 		pair, err := ReadAvPair(data, offset)
 		if err != nil {
 			return nil, err
@@ -103,7 +107,7 @@ func ReadAvPairs(data []byte) (*AvPairs, error) {
 		offset = offset + 4 + int(pair.AvLen)
 		pairs.List = append(pairs.List, *pair)
 		if pair.AvId == MsvAvEOL {
-                        pairs.Reserved = data[offset:]
+			pairs.Reserved = data[offset:]
 			break
 		}
 	}
