@@ -56,3 +56,20 @@ func TestUtf16FromStringNonASCII(t *testing.T) {
 		}
 	}
 }
+
+func TestUtf16ToStringOddLength(t *testing.T) {
+	cases := []struct {
+		in       []byte
+		expected string
+	}{
+		{[]byte{}, ""},
+		{[]byte{0x41}, "\uFFFD"},
+		{[]byte{0x55, 0x00, 0x73}, "U\uFFFD"},
+		{[]byte{0x55, 0x00, 0x73, 0x00}, "Us"},
+	}
+	for _, c := range cases {
+		if got := utf16ToString(c.in); got != c.expected {
+			t.Errorf("utf16ToString(%x) = %q, expected %q", c.in, got, c.expected)
+		}
+	}
+}

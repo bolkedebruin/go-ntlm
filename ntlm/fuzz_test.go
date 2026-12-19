@@ -46,8 +46,12 @@ func addHandshakeSeeds(f *testing.F) {
 func FuzzParseAuthenticateMessage(f *testing.F) {
 	addHandshakeSeeds(f)
 	f.Fuzz(func(t *testing.T, b []byte) {
-		ParseAuthenticateMessage(b, 1)
-		ParseAuthenticateMessage(b, 2)
+		for _, version := range []int{1, 2} {
+			am, err := ParseAuthenticateMessage(b, version)
+			if err == nil {
+				_ = am.String()
+			}
+		}
 	})
 }
 
@@ -61,7 +65,9 @@ func FuzzParseNegotiateMessage(f *testing.F) {
 func FuzzParseChallengeMessage(f *testing.F) {
 	addHandshakeSeeds(f)
 	f.Fuzz(func(t *testing.T, b []byte) {
-		ParseChallengeMessage(b)
+		if cm, err := ParseChallengeMessage(b); err == nil {
+			_ = cm.String()
+		}
 	})
 }
 

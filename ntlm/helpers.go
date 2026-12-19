@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"encoding/binary"
 	"unicode/utf16"
+	"unicode/utf8"
 )
 
 // Concatenate two byte slices into a new slice
@@ -63,17 +64,19 @@ func utf16FromString(s string) []byte {
 	return result
 }
 
-// Convert a UTF16 string to UTF8 string for Go usage
+// Convert a UTF16 string to UTF8 string for Go usage. The bytes come from
+// the peer and can have an odd length; a last byte without its pair
+// becomes U+FFFD, so the result never equals that of the bytes without it.
 func utf16ToString(bytes []byte) string {
-	var data []uint16
-
-	// NOTE: This is definitely not the best way to do this, but when I tried using a buffer.Read I could not get it to work
-	for offset := 0; offset < len(bytes); offset = offset + 2 {
-		i := binary.LittleEndian.Uint16(bytes[offset : offset+2])
-		data = append(data, i)
+	data := make([]uint16, len(bytes)/2)
+	for i := range data {
+		data[i] = binary.LittleEndian.Uint16(bytes[2*i:])
 	}
-
-	return string(utf16.Decode(data))
+	s := string(utf16.Decode(data))
+	if len(bytes)%2 != 0 {
+		s += string(utf8.RuneError)
+	}
+	return s
 }
 
 func uint32ToBytes(v uint32) []byte {

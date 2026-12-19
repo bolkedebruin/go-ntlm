@@ -5,6 +5,7 @@ package ntlm
 import (
 	"bytes"
 	"encoding/base64"
+	"encoding/binary"
 	"encoding/hex"
 	"testing"
 )
@@ -110,5 +111,23 @@ func TestClientChallengeV1WithoutLmResponse(t *testing.T) {
 	}
 	if c := am.ClientChallenge(); c != nil {
 		t.Errorf("ClientChallenge() = %x, want nil", c)
+	}
+}
+
+// A user name of odd length cannot be UTF-16. Decoding it must not panic.
+func TestAuthenticateOddLengthUserName(t *testing.T) {
+	msg := make([]byte, 64+3)
+	copy(msg, "NTLMSSP\x00")
+	msg[8] = 3
+	// The user name field: 3 bytes at offset 64.
+	binary.LittleEndian.PutUint16(msg[36:], 3)
+	binary.LittleEndian.PutUint16(msg[38:], 3)
+	binary.LittleEndian.PutUint32(msg[40:], 64)
+	p, err := ReadUnicodePayload(36, msg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := p.String(); got != "\x00\uFFFD" {
+		t.Errorf("String() = %q", got)
 	}
 }
